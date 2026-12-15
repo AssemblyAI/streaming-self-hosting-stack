@@ -61,16 +61,21 @@ curl -F 'config={"speaker_labels":true};type=application/json' \
 ```
 
 Each entry in `words` has a `speaker` (`A`, `B`, …) and a `speaker_confidence`,
-next to its `start` and `end`. The compose file connects the two services with
-`DIARIZATION_API_URL` on `sync-api`. Sync passes the request's `Authorization`
-header on, so there is no second key to set.
+next to its `start` and `end`. In rare cases a word lacks one of these fields; see
+[Speaker labels](../../sync/docker/README.md#speaker-labels) for when, and for the
+errors.
+
+The compose file connects the two services with `DIARIZATION_API_URL` on
+`sync-api`. Sync passes the request's `Authorization` header on, so there is no
+second key to set. If Docker sets `HTTP_PROXY` in your containers, add
+`diarization-api` to `NO_PROXY`, or labelled requests go to the proxy.
 
 The sync and diarization images must both come from a release that supports
 speaker labels in sync; see the [changelog](../../README.md#changelog). With an
 older sync image the request returns `400`, and with an older diarization image
 `502`.
 
-The license-and-usage-proxy reports a labelled request as both sync and
+The license-and-usage-proxy reports a successful labelled request as both sync and
 diarization usage, the same as the two calls below.
 
 ## Transcribe and diarize in two calls
@@ -100,3 +105,5 @@ For requests with `speaker_labels`:
 - `diarization-api` handles one request at a time by default, and the others wait.
   A request returns `503` when diarization is at capacity, and `502` when its
   labels take more than 15 s, the wait included. The 15 s limit is fixed.
+- Keep `MAX_CONCURRENT_REQUESTS` at `1`. Diarization's fast path (CUDA graphs)
+  runs only with `1`.
