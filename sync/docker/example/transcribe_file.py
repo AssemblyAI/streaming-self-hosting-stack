@@ -33,12 +33,12 @@ def main() -> None:
     response = requests.post(
         SYNC_ENDPOINT,
         files={
-            "audio": (audio_path, audio, "audio/wav"),
             "config": (
                 None,
                 json.dumps({"language_code": "en"}),
                 "application/json",
             ),
+            "audio": (audio_path, audio, "audio/wav"),
         },
         headers={"Authorization": "any value works"},
         timeout=120,

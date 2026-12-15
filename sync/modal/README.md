@@ -83,8 +83,8 @@ curl -sS -o /dev/null -w '%{http_code}\n' \
   https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct/readyz
 # 503 while the model is cold, 200 once warm (Modal's edge may answer 303 first)
 
-curl -F 'audio=@../docker/example/example_audio_file.wav;type=audio/wav' \
-  -F 'config={"language_code":"en"};type=application/json' \
+curl -F 'config={"language_code":"en"};type=application/json' \
+  -F 'audio=@../docker/example/example_audio_file.wav;type=audio/wav' \
   -H "Modal-Key: $MODAL_KEY" -H "Modal-Secret: $MODAL_SECRET" \
   -H 'Authorization: any-non-empty-value' \
   https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct/transcribe
