@@ -28,6 +28,9 @@ services:
       - GPU_MONITORING_ENABLED=False
       # Enables self-hosted usage reporting + the license-validation thread.
       - LICENSE_AND_USAGE_PROXY_ENDPOINT=http://license-and-usage-proxy:8080
+      # Optional: the /v1/diarize URL of a diarization stack, for speaker_labels
+      # (see "Speaker labels" in the README). Empty turns speaker labels off.
+      - DIARIZATION_API_URL=${DIARIZATION_API_URL:-}
       # Audio limits — override in .env (see "Audio limits" in the README).
       # Raising MAX_AUDIO_DURATION_MS usually also requires
       # raising MAX_REQUEST_BYTES (the body cap: 256 MB fits ~20 min at 48 kHz
