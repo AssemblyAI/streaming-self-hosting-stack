@@ -42,8 +42,8 @@ def main() -> None:
     sync = requests.post(
         SYNC_ENDPOINT,
         files={
-            "audio": (audio_path, audio, content_type),
             "config": (None, json.dumps({"timestamps": True}), "application/json"),
+            "audio": (audio_path, audio, content_type),
         },
         headers=HEADERS,
         timeout=300,

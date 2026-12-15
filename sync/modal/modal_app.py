@@ -29,7 +29,7 @@ import modal
 
 APP_NAME = "aai-sync-u3pro"
 REGISTRY = "344839248844.dkr.ecr.us-west-2.amazonaws.com"
-SYNC_TAG = "release-v1.5.0"
+SYNC_TAG = "stt-3-7-release-v1.5.3"  # agent: "stt-3-7-agent-release-v1.5.3"
 PROXY_TAG = "release-v1.2.0"
 
 # The API's public endpoint requires a Modal proxy-auth token by default, so a
@@ -50,7 +50,7 @@ PROXY_MIN_CONTAINERS = int(os.environ.get("PROXY_MIN_CONTAINERS", "1"))
 # prepends an image's ENTRYPOINT to its own runtime command, so both images
 # clear it with .entrypoint([]); otherwise the vendor binary consumes Modal's
 # arguments, starts with default env, and this code never runs.
-SYNC_BIN = "/opt/assemblyai/engineering/projects/realtime/asr_sync_u3pro/self_hosted_u3_6_pro_bin"
+SYNC_BIN = "/opt/assemblyai/engineering/projects/realtime/asr_sync_u3pro/self_hosted_stt_3_7_bin"  # agent: self_hosted_stt_3_7_agent_bin
 PROXY_BIN = "/opt/assemblyai/engineering/projects/realtime/license_and_usage_proxy/bin"
 
 LICENSE_PATH = "/var/aai_license.jwt"
@@ -90,7 +90,7 @@ proxy_image = _vendor_image(
         "LICENSE_FILE_PATH": LICENSE_PATH,
     }
 )
-sync_image = _vendor_image("self-hosted-sync-asr-universal-3-6-pro", SYNC_TAG)
+sync_image = _vendor_image("self-hosted-sync-asr-3", SYNC_TAG)
 
 
 # Set by each @modal.exit stop() so the fate-share reaper can tell an intentional
