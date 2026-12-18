@@ -76,8 +76,8 @@ compressed formats **AAC, MP3, M4A, OGG, WebM, and FLAC**. Audio constraints:
 `{8000, 16000, 22050, 24000, 32000, 44100, 48000}`.
 
 ```bash
-curl -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
-  -F 'config={"language_code":"en"};type=application/json' \
+curl -F 'config={"language_code":"en"};type=application/json' \
+  -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
   -H 'Authorization: any value works' \
   http://localhost:8080/v1/transcribe
 ```
@@ -105,8 +105,8 @@ unless the request sets `"timestamps": true`, and timing words adds a small
 latency cost under load.
 
 ```bash
-curl -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
-  -F 'config={"timestamps":true};type=application/json' \
+curl -F 'config={"timestamps":true};type=application/json' \
+  -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
   -H 'Authorization: any value works' \
   http://localhost:8080/v1/transcribe
 ```
