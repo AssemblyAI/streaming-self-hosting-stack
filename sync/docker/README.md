@@ -83,8 +83,9 @@ curl -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
 ```
 
 The optional `config` part also accepts `language_code`, `prompt`,
-`keyterms_prompt`, `conversation_context`, and `timestamps` (see
-[Word timestamps](#word-timestamps)). `keyterms_prompt` is also accepted as
+`keyterms_prompt`, `conversation_context`, `timestamps` (see
+[Word timestamps](#word-timestamps)), and `speaker_labels` (see
+[Speaker labels](#speaker-labels)). `keyterms_prompt` is also accepted as
 `keyterms` or `word_boost`; passing more than one of those names returns `400`.
 Unknown fields are rejected with `400`, so a misspelled option fails loudly
 rather than being ignored. For transcription options and further help, see the
@@ -110,6 +111,50 @@ curl -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
   -H 'Authorization: any value works' \
   http://localhost:8080/v1/transcribe
 ```
+
+## Speaker labels
+
+Set `"speaker_labels": true` in the `config` part to get a `speaker` (`A`, `B`,
+…) and a `speaker_confidence` on each word. It also turns on `timestamps`.
+
+In rare cases a word lacks one of these fields: a word that sync could not time
+has a `speaker` but no `start` or `end`, and a word that diarization could not
+score has no `speaker_confidence`.
+
+Sync gets the speakers from a [diarization stack](../../diarization/docker/), so
+this needs `DIARIZATION_API_URL` on the `sync-api` container. Without it, a
+request with `speaker_labels` returns `400`.
+
+- **On one host**, run [`examples/sync-diarization/`](../../examples/sync-diarization/).
+  It runs both services, with the URL already set.
+- **With a separate diarization stack**, set `DIARIZATION_API_URL` in `.env` to
+  its `/v1/diarize` URL, for example `http://<diarization-host>:8090/v1/diarize`.
+  The `sync-api` container must be able to reach the URL; `localhost` there is the
+  container itself. If Docker sets `HTTP_PROXY` in your containers, add the
+  diarization host to `NO_PROXY`, or labelled requests go to the proxy.
+
+The sync and diarization images must both come from a release that supports
+speaker labels in sync; see the [changelog](../../README.md#changelog).
+
+```bash
+curl -F 'config={"speaker_labels":true};type=application/json' \
+  -F 'audio=@example/example_audio_file.wav;type=audio/wav' \
+  -H 'Authorization: any value works' \
+  http://localhost:8080/v1/transcribe
+```
+
+Sync sends the audio to diarization while it transcribes, with the
+`Authorization` header of the request, so there is no second key to set. The
+request fails if the labels fail:
+
+| Status | `title` | Cause |
+|--------|---------|-------|
+| `502` | `Speaker Labels Failed` | Diarization is not reachable or not ready, returned an error, or took more than 15 s. The 15 s limit is fixed. |
+| `503` | `Speaker Labels Unavailable` | Diarization is at capacity. Retry after the `Retry-After` header. |
+| `500` | `Inference Error` | Rare: sync could not time any of the words, so it could not label them. See the `sync-api` logs. |
+
+Keep the diarization stack's `MAX_AUDIO_DURATION_MS` at least as high as the one
+here, or labelled requests with longer audio return `502`.
 
 ## Audio limits
 

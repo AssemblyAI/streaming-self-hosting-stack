@@ -71,6 +71,9 @@ The response has `words` and `utterances` with `speaker` labels (`A`, `B`, …) 
 `speaker_confidence`, and the `speakers` list. The model reports at most 8
 speakers.
 
+To get the speakers in one sync request instead, connect sync to this stack; see
+[Speaker labels](../../sync/docker/README.md#speaker-labels).
+
 ## Limits
 
 Set in `.env` (defaults shown): `MAX_AUDIO_DURATION_MS=3600000`,
