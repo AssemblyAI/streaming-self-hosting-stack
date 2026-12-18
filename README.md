@@ -48,15 +48,20 @@ Model `assemblyai-stt-3-7-realtime-agent`.
 | NVIDIA L40S (48 GB) | about 22 min | up to 25 |
 | NVIDIA RTX PRO 4500 Blackwell (32 GB) | about 22 min | up to 15 |
 
-The recommended value is the highest stream count where the median latency from
-the end of a spoken turn to its final transcript stayed under 500 ms. It was
-measured with continuous speech on every stream. Real conversations have pauses,
-so most workloads can run more streams than this. On the RTX PRO 4500 the
-worker accepts at most 32 concurrent streams. A session opened beyond that limit
-is closed with code 3005 a few seconds after it starts, so treat a 3005 right
-after connecting as the stack being at capacity.
+The recommended value is a stream count where the median latency from the end of
+a spoken turn to its final transcript stayed under 500 ms, below the worker's
+limit. It was measured with continuous speech on every stream. Under heavy load,
+end-of-turn detection slows, and consecutive turns in continuous speech can
+merge into longer ones before the median latency passes 500 ms. Real
+conversations have pauses, so most workloads can run more streams than this, up
+to the limit. The worker accepts at most 64 concurrent streams on the RTX PRO
+6000 and 32 on the L40S, the RTX PRO 4500 and any other GPU. On the RTX PRO 6000
+and L40S, `MAX_OPEN_STREAMS` cannot raise this limit. A session opened beyond
+the limit is closed with code 3005 a few seconds after it starts, so treat a
+3005 right after connecting as the container being at capacity, and add
+containers rather than streams.
 
-![Streaming median final latency of assemblyai-stt-3-7-realtime-agent by number of concurrent streams. The RTX PRO 6000 stays under 500 ms up to 50 streams, the L40S up to 25 streams and the RTX PRO 4500 up to 15 streams.](docs/performance/streaming-latency-by-gpu.svg)
+![Streaming median final latency of assemblyai-stt-3-7-realtime-agent by number of concurrent streams. The RTX PRO 6000 stays under 500 ms up to 64 streams, the L40S up to 32 streams and the RTX PRO 4500 up to 25 streams.](docs/performance/streaming-latency-by-gpu.svg)
 
 ### Sync
 
@@ -178,6 +183,21 @@ until the first successful validation).
 - **Availability**: run a few containers behind a load balancer.
 
 ## Changelog
+
+### v1.5.2
+
+#### Lower stream limit per streaming worker (2026-12-15)
+
+- Bump `self-hosted-streaming-asr-stt-3-7-agent` to `release-v1.5.2`, in
+  `streaming/docker/.env.example` and the Modal app (`ASR_TAG`).
+- **Action needed before upgrading.** The worker now accepts at most 64
+  concurrent streams on the RTX PRO 6000 and 32 on the L40S, the RTX PRO 4500
+  and any other GPU. On the RTX PRO 6000 and L40S, `MAX_OPEN_STREAMS` can no
+  longer raise it. Plan for more containers at the same traffic.
+- The recommended streams in [Performance by GPU](#performance-by-gpu) are
+  unchanged: 50 on the RTX PRO 6000, 25 on the L40S and 15 on the RTX PRO 4500.
+  The latency chart is updated with measurements from this release.
+- The streaming API, license-and-usage-proxy and sync images are unchanged.
 
 ### v1.5.1
 
