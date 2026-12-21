@@ -184,6 +184,17 @@ until the first successful validation).
 
 ## Changelog
 
+### v1.5.3
+
+#### Diarization v0.3.0 (2026-12-21)
+
+- Bump `self-hosted-diarization` to `release-v0.3.0`, in
+  `diarization/docker/.env.example` and `examples/sync-diarization/.env.example`.
+- **Faster turnaround.** Performance improvements, and the service now processes
+  audio while it is still being uploaded (streamed uploads), so results come back
+  sooner after the upload ends, most noticeably for long recordings.
+- The streaming API, license-and-usage-proxy and sync images are unchanged.
+
 ### v1.5.2
 
 #### Lower stream limit per streaming worker (2026-12-15)
