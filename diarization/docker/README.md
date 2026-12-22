@@ -77,6 +77,11 @@ Set in `.env` (defaults shown): `MAX_AUDIO_DURATION_MS=3600000`,
 `MAX_REQUEST_BYTES=1073741824`, `INFERENCE_TIMEOUT_SECONDS=300`,
 `MAX_CONCURRENT_REQUESTS=1`.
 
+Streaming is on by default: `STREAMED_UPLOAD_ENABLED=true` reads the audio as it
+arrives, and `STREAMED_INFERENCE_ENABLED=true` processes it during the upload.
+Set either to `false` in `.env` to turn it off; processing during the upload
+needs streamed uploads, so `STREAMED_UPLOAD_ENABLED=false` turns off both.
+
 ## Running the example
 
 `example/transcribe_and_diarize.py` transcribes a file with the sync stack, then

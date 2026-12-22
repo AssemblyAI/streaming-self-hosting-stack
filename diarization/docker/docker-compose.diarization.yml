@@ -27,6 +27,11 @@ services:
       - INFERENCE_TIMEOUT_SECONDS=${INFERENCE_TIMEOUT_SECONDS:-300}
       # Requests diarized at once. CUDA graphs (the fast path) run only with 1.
       - MAX_CONCURRENT_REQUESTS=${MAX_CONCURRENT_REQUESTS:-1}
+      # Streamed uploads, and processing during the upload (both on by default,
+      # as in the image). Processing during the upload needs streamed uploads, so
+      # STREAMED_UPLOAD_ENABLED=false turns off both. Unset or empty keeps true.
+      - STREAMED_UPLOAD_ENABLED=${STREAMED_UPLOAD_ENABLED:-true}
+      - STREAMED_INFERENCE_ENABLED=${STREAMED_INFERENCE_ENABLED:-true}
     healthcheck:
       # Ready once the model is loaded and warm.
       test: ["CMD", "curl", "-f", "http://localhost:8080/readyz"]
