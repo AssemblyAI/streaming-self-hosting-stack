@@ -186,6 +186,20 @@ until the first successful validation).
 
 ### v1.5.3
 
+#### Sync images move to a new repository (2026-12-23)
+
+- The Universal-3.6 Pro sync image is now
+  `self-hosted-sync-asr-3:universal-3-6-pro-release-v1.5.0`, in
+  `sync/docker/.env.example`, `examples/sync-diarization/.env.example` and the
+  Modal app (`SYNC_TAG`). It is the same image as
+  `self-hosted-sync-asr-universal-3-6-pro:release-v1.5.0`, with the same digest.
+- **Action needed before your next sync upgrade.** Change `SYNC_API_IMAGE` in
+  your `.env` (Docker), or pull the updated `sync/modal/modal_app.py` (Modal). If
+  your IAM policies or image mirrors list repositories by name, add
+  `self-hosted-sync-asr-3`. New sync releases will be published only there.
+- Tags in the new repository start with the model name:
+  `universal-3-6-pro-release-v<version>`.
+
 #### Diarization v0.3.0 (2026-12-21)
 
 - Bump `self-hosted-diarization` to `release-v0.3.0`, in

@@ -29,7 +29,7 @@ import modal
 
 APP_NAME = "aai-sync-u3pro"
 REGISTRY = "344839248844.dkr.ecr.us-west-2.amazonaws.com"
-SYNC_TAG = "release-v1.5.0"
+SYNC_TAG = "universal-3-6-pro-release-v1.5.0"
 PROXY_TAG = "release-v1.2.0"
 
 # The API's public endpoint requires a Modal proxy-auth token by default, so a
@@ -90,7 +90,7 @@ proxy_image = _vendor_image(
         "LICENSE_FILE_PATH": LICENSE_PATH,
     }
 )
-sync_image = _vendor_image("self-hosted-sync-asr-universal-3-6-pro", SYNC_TAG)
+sync_image = _vendor_image("self-hosted-sync-asr-3", SYNC_TAG)
 
 
 # Set by each @modal.exit stop() so the fate-share reaper can tell an intentional
