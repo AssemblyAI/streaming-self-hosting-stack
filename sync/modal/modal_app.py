@@ -29,8 +29,8 @@ import modal
 
 APP_NAME = "aai-sync-u3pro"
 REGISTRY = "344839248844.dkr.ecr.us-west-2.amazonaws.com"
-SYNC_TAG = "universal-3-6-pro-release-v1.5.0"
-PROXY_TAG = "release-v1.2.0"
+SYNC_TAG = "universal-3-6-pro-release-v1.5.2"
+PROXY_TAG = "release-v1.3.1"
 
 # The API's public endpoint requires a Modal proxy-auth token by default, so a
 # guessed URL alone cannot reach it. Set to False for a throwaway test endpoint

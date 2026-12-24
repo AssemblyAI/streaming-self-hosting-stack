@@ -184,6 +184,17 @@ until the first successful validation).
 
 ## Changelog
 
+### v1.5.4
+
+#### License proxy v1.3.1 (2026-12-25)
+
+- Bump `self-hosted-streaming-license-and-usage-proxy` to `release-v1.3.1` in
+  every stack.
+- **Update your health check when you upgrade.** The proxy image no longer includes
+  `curl`, so the compose files now run the check with the image's bundled Python.
+  Pull the updated compose file with the new image. If you run the proxy under your
+  own orchestrator, use an HTTP probe on `/health` or the same Python command.
+
 ### v1.5.3
 
 #### Sync images move to a new repository (2026-12-23)
