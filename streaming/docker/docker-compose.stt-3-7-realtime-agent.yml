@@ -89,7 +89,7 @@ services:
     volumes:
       - ./license.jwt:/var/aai_license.jwt:ro
     healthcheck:
-      test: [ "CMD", "curl", "-fsS", "http://localhost:8080/health" ]
+      test: ["CMD", "/opt/python/bin/python3", "-c", "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://localhost:8080/health', timeout=2)"]
       interval: 10s
       timeout: 2s
       retries: 2

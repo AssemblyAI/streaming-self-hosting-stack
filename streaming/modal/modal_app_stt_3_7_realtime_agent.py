@@ -36,7 +36,7 @@ REGISTRY = "344839248844.dkr.ecr.us-west-2.amazonaws.com"
 # tag (see the Changelog in the top-level README).
 API_TAG = "release-v1.5.0"
 ASR_TAG = "release-v1.5.2"
-PROXY_TAG = "release-v1.2.0"
+PROXY_TAG = "release-v1.3.1"
 ASR_GRPC_PORT = 50051
 
 # See sync/modal/modal_app.py: the WebSocket API requires a Modal proxy-auth token by
