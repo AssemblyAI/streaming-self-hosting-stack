@@ -68,6 +68,11 @@ services:
       - MAX_REQUEST_BYTES=${MAX_REQUEST_BYTES:-1073741824}
       - INFERENCE_TIMEOUT_SECONDS=${INFERENCE_TIMEOUT_SECONDS:-300}
       - MAX_CONCURRENT_REQUESTS=${MAX_CONCURRENT_REQUESTS:-1}
+      # Streamed uploads, and processing during the upload (both on by default,
+      # as in the image). Processing during the upload needs streamed uploads, so
+      # STREAMED_UPLOAD_ENABLED=false turns off both. Unset or empty keeps true.
+      - STREAMED_UPLOAD_ENABLED=${STREAMED_UPLOAD_ENABLED:-true}
+      - STREAMED_INFERENCE_ENABLED=${STREAMED_INFERENCE_ENABLED:-true}
     healthcheck:
       test: ["CMD", "/opt/python/bin/python3", "-c", "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://localhost:8080/readyz', timeout=2)"]
       interval: 10s

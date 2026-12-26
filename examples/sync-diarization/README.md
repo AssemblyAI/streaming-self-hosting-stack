@@ -62,4 +62,6 @@ python transcribe_and_diarize.py path/to/audio.wav  # or your own audio
 The sync limits use a `SYNC_` prefix in `.env` (for example
 `SYNC_MAX_AUDIO_DURATION_MS`), because both services read the same variable
 names. The diarization limits keep their names. All defaults are the same as in
-the standalone stacks; `.env.example` lists them.
+the standalone stacks; `.env.example` lists them. The diarization streaming
+switches, `STREAMED_UPLOAD_ENABLED` and `STREAMED_INFERENCE_ENABLED`, work as in
+[`diarization/docker/`](../../diarization/docker/README.md#limits).

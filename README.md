@@ -218,6 +218,8 @@ until the first successful validation).
 - **Faster turnaround.** Performance improvements, and the service now processes
   audio while it is still being uploaded (streamed uploads), so results come back
   sooner after the upload ends, most noticeably for long recordings.
+- Streaming can be turned off in `.env` with `STREAMED_UPLOAD_ENABLED=false` or
+  `STREAMED_INFERENCE_ENABLED=false` (see the diarization README's Limits).
 - The streaming API, license-and-usage-proxy and sync images are unchanged.
 
 ### v1.5.2
