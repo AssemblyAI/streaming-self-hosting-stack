@@ -19,7 +19,9 @@ and, within each service, by **model**.
   ≤ 1 h by default). It is self-contained — a single GPU container plus the
   license-and-usage-proxy, no load balancer. See [`sync/docker/README.md`](sync/docker/README.md).
 - **Diarization** adds speaker labels to a transcript (e.g. the sync response).
-  See [`diarization/docker/README.md`](diarization/docker/README.md).
+  See [`diarization/docker/README.md`](diarization/docker/README.md). Sync can also
+  call it for you and return the [speaker labels](sync/docker/README.md#speaker-labels)
+  in its own response.
 
 [`examples/`](examples/) combines services: [`examples/sync-diarization/`](examples/sync-diarization/)
 runs sync and diarization with one license-and-usage-proxy.
