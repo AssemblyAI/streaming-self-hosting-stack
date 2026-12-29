@@ -2,7 +2,7 @@
 """Send a sample request to a deployed **sync** stack and print the transcript.
 
     pip install requests
-    python sample_sync.py --endpoint https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct \
+    python sample_sync.py --endpoint https://<workspace>--aai-sync-stt-3-7-syncapi.<region>.modal.direct \
         --audio ../docker/example/example_audio_file.wav
 
 Load test (fire N in parallel, watch throughput):

@@ -9,14 +9,14 @@ and, within each service, by **model**.
 | Service | Directory | API | Models | GPU requirement |
 |---------|-----------|-----|--------|-----------------|
 | **Streaming** | [`streaming/`](streaming/) | WebSocket, real-time | `assemblyai-stt-3-7-realtime-agent` | NVIDIA RTX PRO 6000, L40S, or RTX PRO 4500 |
-| **Sync** | [`sync/`](sync/) | Synchronous HTTP, full-file | Universal-3.6 Pro, `assemblyai-stt-3-7` | NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000 (preferred) |
+| **Sync** | [`sync/`](sync/) | Synchronous HTTP, full-file | `assemblyai-stt-3-7` (default), Universal-3.6 Pro | NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000 (preferred) |
 | **Diarization** | [`diarization/`](diarization/) | Synchronous HTTP, full-file | Speaker diarization | NVIDIA T4 or newer, 16 GB+ VRAM |
 
 - **Streaming** transcribes a live audio stream over a WebSocket connection. The
   stack serves the `assemblyai-stt-3-7-realtime-agent` model. See
   [`streaming/docker/README.md`](streaming/docker/README.md).
 - **Sync** transcribes a complete file in a single HTTP request/response (audio
-  ≤ 1 h by default, ≤ 2 h on `assemblyai-stt-3-7`). It is self-contained — a
+  ≤ 2 h by default, ≤ 1 h on Universal-3.6 Pro). It is self-contained — a
   single GPU container plus the license-and-usage-proxy, no load balancer. See [`sync/docker/README.md`](sync/docker/README.md).
 - **Diarization** adds speaker labels to a transcript (e.g. the sync response).
   See [`diarization/docker/README.md`](diarization/docker/README.md).
@@ -65,22 +65,6 @@ containers rather than streams.
 
 ### Sync
 
-Model `universal-3-6-pro`.
-
-| GPU | Start time | Recommended requests per minute | Real-time factor |
-|-----|------------|---------------------------------|------------------|
-| NVIDIA RTX PRO 6000 Blackwell (96 GB) | about 7 to 8 min | up to 200 | 200× |
-| NVIDIA L40S (48 GB) | about 12 min | up to 130 | 130× |
-| NVIDIA RTX PRO 4500 Blackwell (32 GB) | about 12 min | up to 130 | 130× |
-
-The recommended value is the highest measured rate where a request carrying one
-minute of audio finished in under one second at the median. Shorter audio allows
-a higher rate and longer audio a lower one. The real-time factor is the seconds
-of audio transcribed per second at that rate, which you can use to estimate
-capacity for other audio lengths.
-
-![Sync median time for universal-3-6-pro to transcribe one minute of audio by the number of one-minute requests completed per minute, for the RTX PRO 6000, L40S and RTX PRO 4500.](docs/performance/sync-latency-by-gpu.svg)
-
 Model `assemblyai-stt-3-7`.
 
 | GPU | Start time |
@@ -97,6 +81,22 @@ on:
 | 16 | 49 | 0.31 s | 0.79 s |
 | 32 | 59 | 0.51 s | 1.33 s |
 | 64 | 62 | 0.99 s | 2.05 s |
+
+Model `universal-3-6-pro`.
+
+| GPU | Start time | Recommended requests per minute | Real-time factor |
+|-----|------------|---------------------------------|------------------|
+| NVIDIA RTX PRO 6000 Blackwell (96 GB) | about 7 to 8 min | up to 200 | 200× |
+| NVIDIA L40S (48 GB) | about 12 min | up to 130 | 130× |
+| NVIDIA RTX PRO 4500 Blackwell (32 GB) | about 12 min | up to 130 | 130× |
+
+The recommended value is the highest measured rate where a request carrying one
+minute of audio finished in under one second at the median. Shorter audio allows
+a higher rate and longer audio a lower one. The real-time factor is the seconds
+of audio transcribed per second at that rate, which you can use to estimate
+capacity for other audio lengths.
+
+![Sync median time for universal-3-6-pro to transcribe one minute of audio by the number of one-minute requests completed per minute, for the RTX PRO 6000, L40S and RTX PRO 4500.](docs/performance/sync-latency-by-gpu.svg)
 
 The Streaming and Universal-3.6 Pro L40S start times were measured on a 4 vCPU
 instance, half of what the stacks ask for.
@@ -205,16 +205,19 @@ until the first successful validation).
 
 #### Sync: assemblyai-stt-3-7 (2026-12-30)
 
-- New model for sync: `self-hosted-sync-asr-3:stt-3-7-release-v1.7.0`, with
-  `sync/docker/docker-compose.stt-3-7.yml` and, on Modal,
-  `SYNC_MODEL=stt-3-7 modal deploy modal_app.py`.
+- New default model for sync: `self-hosted-sync-asr-3:stt-3-7-release-v1.7.0`, in
+  `sync/docker/` (`docker-compose.stt-3-7.yml`), `examples/sync-diarization/` and the
+  Modal app.
 - It starts to transcribe during the upload, accepts up to 2 h of audio by default, and
   can transcribe each channel separately (`multichannel`).
 - **If you move from Universal-3.6 Pro**, read
   [what is different](sync/docker/README.md#assemblyai-stt-3-7). Word timestamps are on by
   default, `/v1/transcribe/live` is replaced by `/v1/transcribe`, and
   `INFERENCE_TIMEOUT_SECONDS` has a different meaning.
-- Universal-3.6 Pro stays the default.
+- **To stay on Universal-3.6 Pro**, keep its image in `SYNC_API_IMAGE` and run
+  `docker-compose.universal-3-6-pro.yml`. On Modal, deploy with
+  `SYNC_MODEL=universal-3-6-pro`; without it, `modal deploy` creates a second app,
+  `aai-sync-stt-3-7`, and leaves `aai-sync-u3pro` running.
 
 ### v1.5.4
 

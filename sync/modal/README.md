@@ -1,7 +1,8 @@
 # Sync stack on Modal (serverless GPU)
 
 `modal_app.py` runs the self-hosted **sync** (full-file HTTP) stack, serving
-Universal-3.6 Pro or `assemblyai-stt-3-7`, on [Modal](https://modal.com) instead of a GPU box you manage. It is a
+`assemblyai-stt-3-7` (the default) or Universal-3.6 Pro, on [Modal](https://modal.com)
+instead of a GPU box you manage. It is a
 self-contained Modal App: one `modal deploy` brings up both services and wires
 them together, and nothing depends on another deployment. Compose's two services
 (see [`../docker/`](../docker/)) become two Modal services:
@@ -57,14 +58,19 @@ The streaming stack shares these same two secrets.
 ## Deploy
 
 ```bash
-modal deploy modal_app.py                     # Universal-3.6 Pro
-SYNC_MODEL=stt-3-7 modal deploy modal_app.py  # assemblyai-stt-3-7
+modal deploy modal_app.py                               # assemblyai-stt-3-7
+SYNC_MODEL=universal-3-6-pro modal deploy modal_app.py  # Universal-3.6 Pro
 ```
 
-Each model is its own Modal App, with its own `LicenseProxy`: `aai-sync-u3pro` and
-`aai-sync-stt-3-7`. The commands and URLs below use `aai-sync-u3pro`; for
-`assemblyai-stt-3-7`, replace it with `aai-sync-stt-3-7`. See
+Each model is its own Modal App, with its own `LicenseProxy`: `aai-sync-stt-3-7` and
+`aai-sync-u3pro` (Universal-3.6 Pro). The commands and URLs below use
+`aai-sync-stt-3-7`; for Universal-3.6 Pro, replace it with `aai-sync-u3pro`. See
 [what is different on assemblyai-stt-3-7](../docker/README.md#assemblyai-stt-3-7).
+
+**If you already run `aai-sync-u3pro`**, `modal deploy modal_app.py` now creates a second
+app and leaves that one running. To update it, deploy with
+`SYNC_MODEL=universal-3-6-pro`. To move to `assemblyai-stt-3-7`, point your clients at the
+new URL, then run `modal app stop aai-sync-u3pro`.
 
 If you keep your own copy of `modal_app.py`, start `assemblyai-stt-3-7` with
 `stt_3_7_entrypoint.sh`, as `MODELS` does. Starting the server binary directly fails on
@@ -72,8 +78,8 @@ NVIDIA drivers older than R595.
 
 The first deploy pulls and converts the ~16 GB sync image (several minutes);
 later deploys reuse the cached image and take seconds. Two endpoint URLs are
-printed: `https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct` for
-the API and `https://<workspace>--aai-sync-u3pro-licenseproxy-start-server.modal.run`
+printed: `https://<workspace>--aai-sync-stt-3-7-syncapi.<region>.modal.direct` for
+the API and `https://<workspace>--aai-sync-stt-3-7-licenseproxy-start-server.modal.run`
 for the proxy.
 
 ## Verify
@@ -85,19 +91,19 @@ show those headers — omit them only against an endpoint deployed with
 `AAI_REQUIRE_MODAL_AUTH=0`, where any non-empty `Authorization` connects.
 
 ```bash
-curl -fsS https://<workspace>--aai-sync-u3pro-licenseproxy-start-server.modal.run/v1/status
+curl -fsS https://<workspace>--aai-sync-stt-3-7-licenseproxy-start-server.modal.run/v1/status
 # {"state":"Connected", ...}
 
 curl -sS -o /dev/null -w '%{http_code}\n' \
   -H "Modal-Key: $MODAL_KEY" -H "Modal-Secret: $MODAL_SECRET" \
-  https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct/readyz
+  https://<workspace>--aai-sync-stt-3-7-syncapi.<region>.modal.direct/readyz
 # 503 while the model is cold, 200 once warm (Modal's edge may answer 303 first)
 
 curl -F 'config={"language_code":"en"};type=application/json' \
   -F 'audio=@../docker/example/example_audio_file.wav;type=audio/wav' \
   -H "Modal-Key: $MODAL_KEY" -H "Modal-Secret: $MODAL_SECRET" \
   -H 'Authorization: any-non-empty-value' \
-  https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct/transcribe
+  https://<workspace>--aai-sync-stt-3-7-syncapi.<region>.modal.direct/transcribe
 ```
 
 Or use the [sample script](#sample-requests) (pass `--modal-key` / `--modal-secret`).
@@ -134,7 +140,7 @@ and word count; `--concurrency N` fires N at once for a quick load check.
 ```bash
 pip install requests
 python sample_sync.py \
-  --endpoint https://<workspace>--aai-sync-u3pro-syncapi.<region>.modal.direct \
+  --endpoint https://<workspace>--aai-sync-stt-3-7-syncapi.<region>.modal.direct \
   --audio ../docker/example/example_audio_file.wav
 ```
 
@@ -160,7 +166,7 @@ through it).
 Tear down:
 
 ```bash
-modal app stop aai-sync-u3pro
+modal app stop aai-sync-stt-3-7
 ```
 
 Audio is processed on Modal's multi-tenant cloud in `routing_region`/`compute_region`

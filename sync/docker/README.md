@@ -1,8 +1,8 @@
 # Sync (synchronous HTTP) self-hosted stack
 
-Synchronous full-file transcription on Universal-3.6 Pro or `assemblyai-stt-3-7`:
-POST audio, get the entire transcript back in one HTTP response. Run all commands from this `sync/docker/`
-directory.
+Synchronous full-file transcription on `assemblyai-stt-3-7` (the default) or
+Universal-3.6 Pro: POST audio, get the entire transcript back in one HTTP response. Run
+all commands from this `sync/docker/` directory.
 
 > Prerequisites (license, Docker, GPU runtime, ECR auth) and the shared
 > license-and-usage-proxy (usage reporting, license status endpoint, proxy
@@ -18,11 +18,11 @@ header returns `401`, so make sure your proxy doesn't strip it.
 
 | File | API | Models served | GPU requirement |
 |------|-----|--------------|-----------------|
-| `docker-compose.universal-3-6-pro.yml` | Sync (synchronous HTTP) | Universal-3.6 Pro | NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000 (preferred) |
 | `docker-compose.stt-3-7.yml` | Sync (synchronous HTTP) | `assemblyai-stt-3-7` | NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000 (preferred) |
+| `docker-compose.universal-3-6-pro.yml` | Sync (synchronous HTTP) | Universal-3.6 Pro | NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000 (preferred) |
 
-The examples below use Universal-3.6 Pro. For `assemblyai-stt-3-7`, use its compose
-file and image, and read [assemblyai-stt-3-7](#assemblyai-stt-3-7) for what is different.
+The examples below use `assemblyai-stt-3-7`. For Universal-3.6 Pro, use its compose file
+and image. [assemblyai-stt-3-7](#assemblyai-stt-3-7) lists what is different between them.
 
 ## Setup
 
@@ -40,17 +40,17 @@ If your license uses usage-based billing, also set `USAGE_TRACKING_API_KEY` in `
 ## Run
 
 ```bash
-docker compose -f docker-compose.universal-3-6-pro.yml up -d
-docker compose -f docker-compose.universal-3-6-pro.yml logs -f
+docker compose -f docker-compose.stt-3-7.yml up -d
+docker compose -f docker-compose.stt-3-7.yml logs -f
 
 # Stop
-docker compose -f docker-compose.universal-3-6-pro.yml down
+docker compose -f docker-compose.stt-3-7.yml down
 ```
 
 The `sync-api` container is ready once the model is warm. Every start takes about
-7 to 8 minutes on an RTX PRO 6000, about 12 minutes on an RTX PRO 4500, and about
-12 minutes on an L40S with 4 vCPU, while weights load and the engine compiles and
-warms up. Give the container at least 8 CPUs. It exposes
+8 minutes on an RTX PRO 6000 and about 11 minutes on an L40S (for Universal-3.6 Pro, see
+[Performance by GPU](../../README.md#performance-by-gpu)), while weights load and the
+engine compiles and warms up. Give the container at least 8 CPUs. It exposes
 `GET /readyz` (returns `200` once warm, `503` during cold start), which the
 container uses as its Docker healthcheck — point your load balancer's readiness
 probe at it so requests are only routed once the model is warm.
@@ -75,7 +75,7 @@ canonical path for new integrations.
 Accepted audio formats: **16-bit PCM WAV** (`audio/wav`), **raw S16LE PCM**
 (`audio/pcm`, with `sample_rate` and `channels` in the config part), and the
 compressed formats **AAC, MP3, M4A, OGG, WebM, and FLAC**. Audio constraints:
-80 ms – 1 h (2 h on `assemblyai-stt-3-7`) and ≤ 256 MB by default (both configurable — see
+80 ms – 2 h (1 h on Universal-3.6 Pro) and ≤ 256 MB by default (both configurable — see
 [Audio limits](#audio-limits)), 16-bit, mono or stereo (up to 4 channels with
 [multichannel](#multichannel)), sample rate one of
 `{8000, 16000, 22050, 24000, 32000, 44100, 48000}`.
@@ -102,12 +102,6 @@ health and readiness probes.
 
 ## assemblyai-stt-3-7
 
-```bash
-# In .env:
-# SYNC_API_IMAGE=344839248844.dkr.ecr.us-west-2.amazonaws.com/self-hosted-sync-asr-3:stt-3-7-release-v1.7.0
-docker compose -f docker-compose.stt-3-7.yml up -d
-```
-
 Requests and responses have the same shape as on Universal-3.6 Pro. These points are
 different:
 
@@ -121,8 +115,6 @@ different:
 - **Send each part once.** A second `config` or `audio` part returns `400`.
 - **Longer audio.** The default limit is 2 h; see [Audio limits](#audio-limits).
 - **Multichannel.** See below.
-
-A start takes about 8 minutes on an RTX PRO 6000 and about 11 minutes on an L40S.
 
 ### Multichannel
 
@@ -143,13 +135,11 @@ on for these requests.
 
 ## Word timestamps
 
-Set `"timestamps": true` in the `config` part to get per-word `start`/`end`
-values in milliseconds alongside each word's `text` and `confidence`.
-
-No container setting is needed. On Universal-3.6 Pro, timestamps are off unless the
-request sets `"timestamps": true`. On `assemblyai-stt-3-7` they are on unless it sets
-`"timestamps": false`. Timing words adds a small
-latency cost under load.
+Each word has `start`/`end` values in milliseconds alongside its `text` and `confidence`
+when timestamps are on. On `assemblyai-stt-3-7` they are on unless the request sets
+`"timestamps": false`. On Universal-3.6 Pro they are off unless it sets
+`"timestamps": true`. No container setting is needed. Timing words adds a small latency
+cost under load.
 
 ```bash
 curl -F 'config={"timestamps":true};type=application/json' \
@@ -164,12 +154,12 @@ The accepted audio length and request size are controlled by environment
 variables on the `sync-api` container. The compose file passes them through, so
 set them in `.env`:
 
-| Variable | Universal-3.6 Pro | `assemblyai-stt-3-7` | Meaning |
+| Variable | `assemblyai-stt-3-7` | Universal-3.6 Pro | Meaning |
 |----------|---------|---------|---------|
-| `MAX_AUDIO_DURATION_MS` | `3600000` (1 h) | `7200000` (2 h) | Longest accepted audio; longer requests return `413`. |
+| `MAX_AUDIO_DURATION_MS` | `7200000` (2 h) | `3600000` (1 h) | Longest accepted audio; longer requests return `413`. |
 | `MIN_AUDIO_DURATION_MS` | `80` | `80` | Shortest accepted audio; shorter requests return `400`. |
 | `MAX_REQUEST_BYTES` | `268435456` (256 MB) | `268435456` (256 MB) | Request-body cap; larger requests return `413`. |
-| `INFERENCE_TIMEOUT_SECONDS` | `300` | `120` | Universal-3.6 Pro: per-request deadline, including the upload; requests that exceed it return `504`. `assemblyai-stt-3-7`: limit of each model call on one segment of the audio. |
+| `INFERENCE_TIMEOUT_SECONDS` | `120` | `300` | Universal-3.6 Pro: per-request deadline, including the upload; requests that exceed it return `504`. `assemblyai-stt-3-7`: limit of each model call on one segment of the audio. |
 
 On `assemblyai-stt-3-7`, `MAX_AUDIO_DURATION_MS` can go up to 4 h (`14400000`). A whole
 request must finish within 2 h, and an upload that sends nothing for 120 s returns `504`.
@@ -214,10 +204,10 @@ for the license-and-usage-proxy.
 
 ### sync-api service
 
-- **Hardware Requirements**: NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000, and at least 8 CPUs. The container uses about 25 GB of GPU memory on Universal-3.6 Pro and about 39 GB on `assemblyai-stt-3-7` (measured on an RTX PRO 6000), but needs about 90% of the GPU free when it starts, so do not share the GPU with another service that starts first. Allow ~55 GB of disk for the ~41 GB Docker image (~16 GB compressed pull) plus working space. See [Performance by GPU](../../README.md#performance-by-gpu) for start time, latency and throughput on each GPU.
+- **Hardware Requirements**: NVIDIA L40S, RTX PRO 4500, or RTX PRO 6000, and at least 8 CPUs. The container uses about 39 GB of GPU memory on `assemblyai-stt-3-7` (measured on an RTX PRO 6000) and about 25 GB on Universal-3.6 Pro, but needs about 90% of the GPU free when it starts, so do not share the GPU with another service that starts first. Allow ~55 GB of disk for the ~41 GB Docker image (~16 GB compressed pull) plus working space. See [Performance by GPU](../../README.md#performance-by-gpu) for start time, latency and throughput on each GPU.
 - **Host memory**: For `assemblyai-stt-3-7`, use a machine with at least 32 GB; 64 GB is better.
 - **Deployment Strategy**: Sync requests are short-lived HTTP calls, so rolling deployments work well. Drain in-flight requests before stopping a container.
-- **Scaling**: On Universal-3.6 Pro, a container serves up to 16 requests at once. A request beyond that waits up to 10 s for a slot and then returns `503` with `capacity_exceeded`. More GPU memory does not raise this limit, so scale by adding containers, using concurrent in-flight `/transcribe` requests as the signal. `assemblyai-stt-3-7` has 64 slots, and one slot holds one segment of audio, not one request. If no slot is free for the first segment in 60 s, the request returns `503` with a `Retry-After` header.
+- **Scaling**: `assemblyai-stt-3-7` has 64 slots, and one slot holds one segment of audio, not one request. If no slot is free for the first segment in 60 s, the request returns `503` with a `Retry-After` header. On Universal-3.6 Pro, a container serves up to 16 requests at once. A request beyond that waits up to 10 s for a slot and then returns `503` with `capacity_exceeded`. More GPU memory does not raise this limit, so scale by adding containers, using concurrent in-flight `/transcribe` requests as the signal.
 - **Authentication & rate limiting**: Handle these at your own reverse proxy / API gateway — the service does not validate credentials (though every request must carry a non-empty `Authorization` header).
 - **Health Checks**: Use `GET /readyz` (200 once warm) as the target-group health check; `GET /healthz` is always 200.
 - **Monitoring**: Monitor logs during deployment and watch for warning-level messages.

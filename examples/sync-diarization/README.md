@@ -61,5 +61,9 @@ python transcribe_and_diarize.py path/to/audio.wav  # or your own audio
 
 The sync limits use a `SYNC_` prefix in `.env` (for example
 `SYNC_MAX_AUDIO_DURATION_MS`), because both services read the same variable
-names. The diarization limits keep their names. All defaults are the same as in
-the standalone stacks; `.env.example` lists them.
+names. The diarization limits keep their names. `.env.example` lists the defaults. They
+are the same as in the standalone stacks, except that sync accepts up to 1 hour of audio
+here, to match diarization.
+
+The default sync image is `assemblyai-stt-3-7`. To use Universal-3.6 Pro, set
+`SYNC_API_IMAGE` to its image in `.env`, and `SYNC_INFERENCE_TIMEOUT_SECONDS=300`.

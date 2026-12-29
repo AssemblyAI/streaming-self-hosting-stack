@@ -32,7 +32,7 @@ services:
       - MAX_AUDIO_DURATION_MS=${SYNC_MAX_AUDIO_DURATION_MS:-3600000}
       - MIN_AUDIO_DURATION_MS=${SYNC_MIN_AUDIO_DURATION_MS:-80}
       - MAX_REQUEST_BYTES=${SYNC_MAX_REQUEST_BYTES:-268435456}
-      - INFERENCE_TIMEOUT_SECONDS=${SYNC_INFERENCE_TIMEOUT_SECONDS:-300}
+      - INFERENCE_TIMEOUT_SECONDS=${SYNC_INFERENCE_TIMEOUT_SECONDS:-120}
     healthcheck:
       test: ["CMD", "/opt/python/bin/python3", "-c", "import urllib.request as u; u.build_opener(u.ProxyHandler({})).open('http://localhost:8080/readyz', timeout=2)"]
       interval: 10s

@@ -11,9 +11,9 @@ any other deployment:
 Not yet tested with the current images.
 
 Deploy:
-  modal deploy modal_app.py                     # Universal-3.6 Pro
-  SYNC_MODEL=stt-3-7 modal deploy modal_app.py  # assemblyai-stt-3-7
-Tear down: modal app stop aai-sync-u3pro (or aai-sync-stt-3-7)
+  modal deploy modal_app.py                               # assemblyai-stt-3-7
+  SYNC_MODEL=universal-3-6-pro modal deploy modal_app.py  # Universal-3.6 Pro
+Tear down: modal app stop aai-sync-stt-3-7 (or aai-sync-u3pro)
 
 Prerequisites (see README "Deploying on Modal"):
   modal secret create aai-ecr-credentials AWS_ACCESS_KEY_ID=... \
@@ -56,7 +56,7 @@ MODELS = {
     },
 }
 # Set in the shell that runs `modal deploy`; the images pass it to the containers.
-SYNC_MODEL = os.environ.get("SYNC_MODEL", "universal-3-6-pro")
+SYNC_MODEL = os.environ.get("SYNC_MODEL", "stt-3-7")
 MODEL = MODELS[SYNC_MODEL]
 
 APP_NAME = MODEL["app"]
