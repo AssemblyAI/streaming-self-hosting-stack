@@ -1,7 +1,7 @@
 # Sync stack on Modal (serverless GPU)
 
 `modal_app.py` runs the self-hosted **sync** (full-file HTTP) stack, serving
-Universal-3.6 Pro, on [Modal](https://modal.com) instead of a GPU box you manage. It is a
+Universal-3.6 Pro or `assemblyai-stt-3-7`, on [Modal](https://modal.com) instead of a GPU box you manage. It is a
 self-contained Modal App: one `modal deploy` brings up both services and wires
 them together, and nothing depends on another deployment. Compose's two services
 (see [`../docker/`](../docker/)) become two Modal services:
@@ -18,7 +18,7 @@ to zero when a deployment allows it (see [Cost and teardown](#cost-and-teardown)
 `SyncApi` resolves `LicenseProxy`'s URL from the same App at startup, so there
 is no manual wiring or two-phase deploy.
 
-This Modal App has not been tested yet with the v1.5.0 image.
+This Modal App has not been tested yet with the current images.
 
 ## Prerequisites
 
@@ -57,8 +57,18 @@ The streaming stack shares these same two secrets.
 ## Deploy
 
 ```bash
-modal deploy modal_app.py
+modal deploy modal_app.py                     # Universal-3.6 Pro
+SYNC_MODEL=stt-3-7 modal deploy modal_app.py  # assemblyai-stt-3-7
 ```
+
+Each model is its own Modal App, with its own `LicenseProxy`: `aai-sync-u3pro` and
+`aai-sync-stt-3-7`. The commands and URLs below use `aai-sync-u3pro`; for
+`assemblyai-stt-3-7`, replace it with `aai-sync-stt-3-7`. See
+[what is different on assemblyai-stt-3-7](../docker/README.md#assemblyai-stt-3-7).
+
+If you keep your own copy of `modal_app.py`, start `assemblyai-stt-3-7` with
+`stt_3_7_entrypoint.sh`, as `MODELS` does. Starting the server binary directly fails on
+NVIDIA drivers older than R595.
 
 The first deploy pulls and converts the ~16 GB sync image (several minutes);
 later deploys reuse the cached image and take seconds. Two endpoint URLs are
@@ -108,7 +118,8 @@ URL is unguessable but public, so treat it as such.
 
 The audio limits (`MAX_AUDIO_DURATION_MS`, `MIN_AUDIO_DURATION_MS`,
 `MAX_REQUEST_BYTES`, `INFERENCE_TIMEOUT_SECONDS`) are read from the environment
-with the compose defaults as fallback (1 h / 256 MB / 300 s), so you can override them by adding the
+with the compose defaults of the model as fallback (see
+[Audio limits](../docker/README.md#audio-limits)), so you can override them by adding the
 variable to the `aai-license` secret (or any Server env) — your value wins.
 
 `PROXY_MIN_CONTAINERS` (default `1`) sets how many `LicenseProxy` containers stay

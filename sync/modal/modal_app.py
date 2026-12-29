@@ -1,4 +1,4 @@
-"""Run the self-hosted sync (full-file HTTP) Universal-3.6 Pro stack on Modal, standalone.
+"""Run the self-hosted sync (full-file HTTP) stack on Modal, standalone.
 
 `modal deploy modal_app.py` brings up the whole stack in one command. Compose's
 two services become two Modal services in one App, so nothing here depends on
@@ -8,10 +8,12 @@ any other deployment:
   sync_api       (L40S) -> sync-api, a Modal Server that resolves the proxy's
                            URL at startup
 
-Not yet tested with the v1.5.0 image.
+Not yet tested with the current images.
 
-Deploy:  modal deploy modal_app.py
-Tear down: modal app stop aai-sync-u3pro
+Deploy:
+  modal deploy modal_app.py                     # Universal-3.6 Pro
+  SYNC_MODEL=stt-3-7 modal deploy modal_app.py  # assemblyai-stt-3-7
+Tear down: modal app stop aai-sync-u3pro (or aai-sync-stt-3-7)
 
 Prerequisites (see README "Deploying on Modal"):
   modal secret create aai-ecr-credentials AWS_ACCESS_KEY_ID=... \
@@ -27,9 +29,38 @@ import threading
 
 import modal
 
-APP_NAME = "aai-sync-u3pro"
+# Each model is its own Modal App, so both can run side by side. "start" is the
+# image's ENTRYPOINT (see below).
+MODELS = {
+    "universal-3-6-pro": {
+        "app": "aai-sync-u3pro",
+        "tag": "universal-3-6-pro-release-v1.5.2",
+        "start": "/opt/assemblyai/engineering/projects/realtime/asr_sync_u3pro/self_hosted_u3_6_pro_bin",
+        "env": {},
+        "memory": 16384,
+        "max_audio_duration_ms": "3600000",
+        "inference_timeout_seconds": "300",
+    },
+    "stt-3-7": {
+        "app": "aai-sync-stt-3-7",
+        "tag": "stt-3-7-release-v1.7.0",
+        # Selects the CUDA libraries for the host's driver, then starts SYNC_BIN.
+        # Starting SYNC_BIN directly fails on drivers older than R595.
+        "start": "/opt/assemblyai/engineering/projects/stt/sync/stt_3_7_entrypoint.sh",
+        "env": {
+            "SYNC_BIN": "/opt/assemblyai/engineering/projects/stt/sync/self_hosted_stt_3_7_bin"
+        },
+        "memory": 32768,
+        "max_audio_duration_ms": "7200000",
+        "inference_timeout_seconds": "120",
+    },
+}
+# Set in the shell that runs `modal deploy`; the images pass it to the containers.
+SYNC_MODEL = os.environ.get("SYNC_MODEL", "universal-3-6-pro")
+MODEL = MODELS[SYNC_MODEL]
+
+APP_NAME = MODEL["app"]
 REGISTRY = "344839248844.dkr.ecr.us-west-2.amazonaws.com"
-SYNC_TAG = "universal-3-6-pro-release-v1.5.2"
 PROXY_TAG = "release-v1.3.1"
 
 # The API's public endpoint requires a Modal proxy-auth token by default, so a
@@ -50,7 +81,6 @@ PROXY_MIN_CONTAINERS = int(os.environ.get("PROXY_MIN_CONTAINERS", "1"))
 # prepends an image's ENTRYPOINT to its own runtime command, so both images
 # clear it with .entrypoint([]); otherwise the vendor binary consumes Modal's
 # arguments, starts with default env, and this code never runs.
-SYNC_BIN = "/opt/assemblyai/engineering/projects/realtime/asr_sync_u3pro/self_hosted_u3_6_pro_bin"
 PROXY_BIN = "/opt/assemblyai/engineering/projects/realtime/license_and_usage_proxy/bin"
 
 LICENSE_PATH = "/var/aai_license.jwt"
@@ -88,9 +118,12 @@ proxy_image = _vendor_image(
         "LOGGING_LEVEL": "INFO",
         "USE_STRUCTURED_LOGGING": "False",
         "LICENSE_FILE_PATH": LICENSE_PATH,
+        "SYNC_MODEL": SYNC_MODEL,
     }
 )
-sync_image = _vendor_image("self-hosted-sync-asr-3", SYNC_TAG)
+sync_image = _vendor_image("self-hosted-sync-asr-3", MODEL["tag"]).env(
+    {"SYNC_MODEL": SYNC_MODEL}
+)
 
 
 # Set by each @modal.exit stop() so the fate-share reaper can tell an intentional
@@ -184,7 +217,7 @@ class LicenseProxy:
     image=sync_image,
     gpu="L40S",
     cpu=8,  # the boot-time compile runs one worker per CPU, up to 8
-    memory=16384,
+    memory=MODEL["memory"],
     port=SYNC_PORT,
     unauthenticated=not REQUIRE_MODAL_AUTH,
     # Scale-out signal: concurrent in-flight /transcribe requests (GPU-bound).
@@ -210,8 +243,9 @@ class SyncApi:
         print(f"[startup] proxy={proxy_url} require_auth={REQUIRE_MODAL_AUTH}", flush=True)
 
         self.proc = _launch(
-            [SYNC_BIN],
+            [MODEL["start"]],
             {
+                **MODEL["env"],
                 "HTTP_PORT": str(SYNC_PORT),
                 "AAI_ENV": "production",
                 "LOGGING_LEVEL": "INFO",
@@ -220,12 +254,16 @@ class SyncApi:
                 "LICENSE_AND_USAGE_PROXY_ENDPOINT": proxy_url,
                 # Audio limits: customer-overridable via the aai-license secret
                 # (or any Server env). User value wins; the compose defaults are
-                # only the fallback. Raising MAX_AUDIO_DURATION_MS usually means
-                # raising MAX_REQUEST_BYTES and INFERENCE_TIMEOUT_SECONDS too.
-                "MAX_AUDIO_DURATION_MS": os.environ.get("MAX_AUDIO_DURATION_MS", "3600000"),
+                # only the fallback. See "Audio limits" in ../docker/README.md before
+                # you raise MAX_AUDIO_DURATION_MS.
+                "MAX_AUDIO_DURATION_MS": os.environ.get(
+                    "MAX_AUDIO_DURATION_MS", MODEL["max_audio_duration_ms"]
+                ),
                 "MIN_AUDIO_DURATION_MS": os.environ.get("MIN_AUDIO_DURATION_MS", "80"),
                 "MAX_REQUEST_BYTES": os.environ.get("MAX_REQUEST_BYTES", "268435456"),
-                "INFERENCE_TIMEOUT_SECONDS": os.environ.get("INFERENCE_TIMEOUT_SECONDS", "300"),
+                "INFERENCE_TIMEOUT_SECONDS": os.environ.get(
+                    "INFERENCE_TIMEOUT_SECONDS", MODEL["inference_timeout_seconds"]
+                ),
             },
         )
         _wait_http_ok(f"http://localhost:{SYNC_PORT}/readyz", 3540)
